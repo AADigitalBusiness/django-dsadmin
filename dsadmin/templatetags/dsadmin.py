@@ -45,6 +45,23 @@ def dsadmin_ui(context):
 
 
 @register.simple_tag(takes_context=True)
+def dsadmin_site_ui(context):
+    """UI context for non-admin (site) pages: active theme, branding and the
+    module-registry navigation. Used by ``dsadmin/site/base.html`` and
+    ``dsadmin/site/topnav.html``; works on any page with the ``request``
+    context processor enabled. The result is stored as ``dsadmin`` in the
+    context so layout includes using ``{% dsadmin_ui %}`` reuse it."""
+    from ..ui import build_site_ui
+
+    request = context.get("request")
+    if request is None:
+        raise template.TemplateSyntaxError("{% dsadmin_site_ui %} requires the 'request' context processor")
+    ui = build_site_ui(request)
+    context["dsadmin"] = ui
+    return ui
+
+
+@register.simple_tag(takes_context=True)
 def ds_nonce(context):
     """``nonce="…"`` when Django's CSP nonce is available (Django 6 ``csp`` processor
     or a ``csp_nonce`` context variable)."""

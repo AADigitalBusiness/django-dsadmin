@@ -73,6 +73,7 @@ class AdminPage:
     icon: str | None = "file"
     group: str | None = None
     permission: Any = None
+    visible: Any = True  # bool or callable(request) -> bool
     order: int = 0
     in_navigation: bool = True
     path: str | None = None  # URL path below the site root; default "p/<slug>/"
@@ -87,6 +88,10 @@ class AdminPage:
 
     def has_permission(self, request):
         return _check_permission(request, self.permission)
+
+    def is_visible(self, request):
+        value = self.visible(request) if callable(self.visible) else self.visible
+        return bool(value)
 
     def build_view(self, site) -> Callable:
         page = self

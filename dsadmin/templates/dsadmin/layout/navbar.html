@@ -31,6 +31,8 @@
       <a href="{{ site_url }}" class="d-btn d-btn-ghost d-btn-sm hidden sm:inline-flex">{% ds_icon "external" "size-4" %}<span>{% translate 'View site' %}</span></a>
     {% endif %}
     {% if ui.show_theme_toggle %}{% include "dsadmin/layout/theme_toggle.html" %}{% endif %}
-    {% if has_permission %}{% include "dsadmin/layout/user_menu.html" %}{% endif %}
+    {% if ui.theme_set_url and ui.themes|length > 1 %}{% include "dsadmin/layout/theme_picker.html" %}{% endif %}
+    {% if ui.is_site_page %}{% include "dsadmin/site/user_menu.html" %}
+    {% elif has_permission %}{% include "dsadmin/layout/user_menu.html" %}{% endif %}
   </div>
 </header>

@@ -20,7 +20,7 @@ constructor behave like Django's `AdminSite` attributes and win over settings.
 | `LOGO`, `LOGO_DARK` | `None` | Static path or URL; callable(request) allowed |
 | `FAVICON` | `None` | Static path or URL |
 | `ENVIRONMENT` | `None` | `("Staging", "warning")`, a string, or callable(request) |
-| `THEME` | `"admin"` | Built-in theme name, static path ending in `.css`, or URL |
+| `THEME` | `"admin"` | Built-in theme name, static path ending in `.css`, or URL; per-user choice via `dsadmin.themes` / the navbar picker overrides it in the session |
 | `DARK_THEME` | `"nocturne"` | Same; `None` disables dark mode and the toggle |
 | `COLOR_MODE` | `"auto"` | Initial mode: `auto` / `light` / `dark` (user choice persists in localStorage) |
 | `SHOW_THEME_TOGGLE` | `True` | |

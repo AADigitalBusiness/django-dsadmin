@@ -29,10 +29,39 @@ navigation = [
 | --- | --- |
 | `model` | registered on the site and the user can view/change it |
 | `page` | the page's `permission` passes |
+| `module` (`{"module": "id"}` or `{"module": "id", "page": "page-id"}`) | the module's/page's `permission` and `visible` checks pass (see `dsadmin.modules`) |
 | `url` / `view` | optional `permission` (perm string, list, or callable(request)) passes |
 
 Groups also accept `permission` and `collapsible`. Empty groups disappear. The
 active item is the longest URL prefix of the current path.
+
+## Modules
+
+Functional modules register once in their app config and appear in the
+navigation of every surface (admin sidebar and site pages):
+
+```python
+# apps/reports/apps.py
+class ReportsConfig(AppConfig):
+    name = "apps.reports"
+    dsadmin_modules = (
+        {"id": "reports", "title": "Reports", "icon": "chart", "group": "Modules",
+         "view": "reports:index", "order": 10,
+         "permission": lambda request: request.user.is_authenticated,
+         "pages": [
+             {"id": "weekly", "title": "Weekly", "view": "reports:weekly"},
+             {"id": "admin-only", "title": "Admin only", "view": "reports:admin",
+              "permission": "reports.view_report"},
+         ]},
+    )
+```
+
+The declaration carries id, title, icon, route (`view`/`url`), navigation
+group, order, permissions, visibility, template/component metadata and
+subordinate pages. `{"modules": "*"}` splices one group per module into a
+declared `NAVIGATION`; with `NAVIGATION = None` the default is pages + modules +
+apps. Bare `view` names resolve in the root URLconf first, then in the site
+namespace. See [site-contract.md](site-contract.md).
 
 Icons: `{% ds_icon %}` names from the built-in sprite — `home dashboard box tag folder
 users user shield settings chart file list grid search filter plus edit trash eye
