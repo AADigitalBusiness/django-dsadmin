@@ -2,6 +2,8 @@
 
 ## Unreleased (dev-ai)
 
+- **Fix (site pages):** a module whose route is `<app_namespace>:index` stays
+  active on its sub-pages; module navigation groups are always rendered open.
 - **Theme registry** (`dsadmin.themes`): `available_themes()` (name, version,
   resource, dark flag), `register_theme()`, `validate_theme()`,
   `set_default_theme()`, `active_theme(request)` (session choice > site >

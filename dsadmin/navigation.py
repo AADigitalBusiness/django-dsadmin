@@ -269,7 +269,10 @@ class NavigationBuilder:
             grouped.setdefault(label, []).extend(items)
             icons.setdefault(label, module.icon)
         return [
-            NavGroup(label=label, items=items, icon=icons.get(label, "layers"), key=f"modules:{label}")
+            # Module groups are the platform menu: open on every page, so the
+            # sidebar does not change shape between them.
+            NavGroup(label=label, items=items, icon=icons.get(label, "layers"), key=f"modules:{label}",
+                     collapsible=False)
             for label, items in grouped.items()
         ]
 
@@ -360,7 +363,8 @@ class NavigationBuilder:
                 if item.external or not item.url:
                     continue
                 url = item.url.split("?")[0]
-                matches = path == url or (url != index and url.endswith("/") and path.startswith(url))
+                # The admin index and the project root only match exactly.
+                matches = path == url or (url not in (index, "/") and url.endswith("/") and path.startswith(url))
                 if matches and len(url) > best_len:
                     best, best_len = item, len(url)
         if best is not None:
