@@ -25,10 +25,16 @@ Rules:
   user can view/change it (they are resolved from ``AdminSite.get_app_list``,
   so ModelAdmin permission hooks apply).
 * ``page`` items appear only if the page's ``permission`` check passes.
+* ``module`` items (``{"module": "myapp"}`` or ``{"module": "myapp", "page": "status"}``)
+  come from the public module registry (``dsadmin.modules``) and appear only if
+  the module's/page's ``permission`` and ``visible`` checks pass.
 * ``url``/``view`` items accept ``permission`` (a perm string or
-  ``callable(request) -> bool``).
+  ``callable(request) -> bool``). A ``view`` without a namespace is resolved
+  against the root URLconf first, then against the site namespace.
 * ``{"apps": "*"}`` splices one group per app not already referenced;
   ``{"apps": ["auth", "sites"]}`` limits it to those apps.
+* ``{"modules": "*"}`` splices one group per registered module;
+  ``{"modules": ["myapp"]}`` limits it to those modules.
 * Groups with no visible items are dropped.
 """
 
@@ -38,6 +44,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from django.urls import NoReverseMatch, reverse
+
+from . import modules as module_registry
 
 APP_ICONS = {
     "auth": "shield",
@@ -84,6 +92,11 @@ def _resolve(value, request):
     return value(request) if callable(value) else value
 
 
+def _visible(request, value) -> bool:
+    """A ``visible`` flag: bool or ``callable(request) -> bool``."""
+    return bool(_resolve(value, request))
+
+
 class NavigationBuilder:
     def __init__(self, site, request, app_list, site_name=None):
         self.site = site
@@ -118,7 +131,7 @@ class NavigationBuilder:
     def page_item(self, spec):
         pages = getattr(self.site, "_ds_pages", {})
         page = pages.get(spec["page"])
-        if page is None or not page.has_permission(self.request):
+        if page is None or not page.has_permission(self.request) or not page.is_visible(self.request):
             return None
         return NavItem(
             label=str(spec.get("label") or page.title),
@@ -128,17 +141,60 @@ class NavigationBuilder:
             key=f"page:{page.slug}",
         )
 
+    def module_page(self, module, page):
+        if not _check_permission(self.request, page.permission) or not _visible(self.request, page.visible):
+            return None
+        url = page.resolve_url()
+        if url is None:
+            return None
+        return NavItem(
+            label=str(page.title),
+            url=url,
+            icon=page.icon,
+            badge=_resolve(page.badge, self.request),
+            external=bool(page.external),
+            key=f"module:{module.id}:{page.id}",
+        )
+
+    def module_item(self, spec):
+        module = module_registry.get_module(spec["module"])
+        if module is None:
+            return None
+        if not _check_permission(self.request, module.permission) or not _visible(self.request, module.visible):
+            return None
+        page_id = spec.get("page")
+        if page_id is not None:
+            page = next((p for p in module.pages if p.id == page_id), None)
+            if page is None:
+                return None
+            return self.module_page(module, page)
+        url = module.resolve_url()
+        if url is None:
+            return None
+        return NavItem(
+            label=str(spec.get("label") or module.title),
+            url=url,
+            icon=spec.get("icon") or module.icon,
+            badge=_resolve(spec.get("badge"), self.request),
+            key=f"module:{module.id}",
+        )
+
     def link_item(self, spec):
         if not _check_permission(self.request, spec.get("permission")):
             return None
         url = spec.get("url")
         if url is None and spec.get("view"):
-            view = spec["view"]
-            if ":" not in view:
-                view = f"{self.site_name}:{view}"
-            try:
-                url = reverse(view, kwargs=spec.get("kwargs") or None)
-            except NoReverseMatch:
+            view = str(spec["view"])
+            # Root-namespace names resolve against the project URLconf first;
+            # bare names fall back to the admin site namespace.
+            candidates = [view] if ":" in view else [view, f"{self.site_name}:{view}"]
+            for candidate in candidates:
+                try:
+                    url = reverse(candidate, kwargs=spec.get("kwargs") or None)
+                    break
+                except NoReverseMatch:
+                    continue
+            if url is None:
                 return None
         if url is None:
             return None
@@ -156,6 +212,8 @@ class NavigationBuilder:
             return spec
         if "model" in spec:
             return self.model_item(spec)
+        if "module" in spec:  # before "page": a module sub-item spec has both keys
+            return self.module_item(spec)
         if "page" in spec:
             return self.page_item(spec)
         return self.link_item(spec)
@@ -183,11 +241,43 @@ class NavigationBuilder:
                 )
         return groups
 
+    def module_groups(self, modules="*"):
+        """Navigation groups built from registered modules, permission-filtered.
+
+        Each module contributes its root item (when it declares a route) plus
+        one item per visible, permitted page — its subordinate pages. Modules
+        that declare the same ``group`` label merge into a single NavGroup.
+        """
+        grouped: dict[str, list] = {}
+        icons: dict[str, str] = {}
+        for module in module_registry.modules().values():
+            if modules != "*" and module.id not in modules:
+                continue
+            if not _check_permission(self.request, module.permission) or not _visible(self.request, module.visible):
+                continue
+            items = []
+            root = self.module_item({"module": module.id})
+            if root is not None:
+                items.append(root)
+            for page in sorted(module.pages, key=lambda p: p.order):  # stable: declaration order breaks ties
+                item = self.module_page(module, page)
+                if item is not None:
+                    items.append(item)
+            if not items:
+                continue
+            label = str(module.group or module.title)
+            grouped.setdefault(label, []).extend(items)
+            icons.setdefault(label, module.icon)
+        return [
+            NavGroup(label=label, items=items, icon=icons.get(label, "layers"), key=f"modules:{label}")
+            for label, items in grouped.items()
+        ]
+
     def page_groups(self, exclude=()):
         pages = [
             p
             for p in getattr(self.site, "_ds_pages", {}).values()
-            if p.slug not in exclude and p.in_navigation and p.has_permission(self.request)
+            if p.slug not in exclude and p.in_navigation and p.has_permission(self.request) and p.is_visible(self.request)
         ]
         grouped: dict[str, list] = {}
         for page in sorted(pages, key=lambda p: (p.order, str(p.title))):
@@ -207,16 +297,21 @@ class NavigationBuilder:
 
     def build(self, spec):
         if spec is None:
-            groups = self.page_groups() + self.app_groups()
+            groups = self.page_groups() + self.module_groups() + self.app_groups()
         else:
             groups = []
-            deferred = []  # app splices resolve after explicit model items are claimed
+            deferred = []  # splices resolve after explicit items are claimed
             referenced_pages = set()
             for group_spec in spec:
+                splice = None
                 if "apps" in group_spec:
-                    placeholder = NavGroup(label="__apps__")
+                    splice = ("apps", group_spec["apps"])
+                elif "modules" in group_spec:
+                    splice = ("modules", group_spec["modules"])
+                if splice is not None:
+                    placeholder = NavGroup(label=f"__{splice[0]}__")
                     groups.append(placeholder)
-                    deferred.append((placeholder, group_spec["apps"]))
+                    deferred.append((placeholder, splice))
                     continue
                 if not _check_permission(self.request, group_spec.get("permission")):
                     continue
@@ -240,7 +335,11 @@ class NavigationBuilder:
             for g in groups:
                 match = next((d for d in deferred if d[0] is g), None)
                 if match:
-                    expanded.extend(self.app_groups(match[1]))
+                    kind, arg = match[1]
+                    if kind == "apps":
+                        expanded.extend(self.app_groups(arg))
+                    else:
+                        expanded.extend(self.module_groups(arg))
                 else:
                     expanded.append(g)
             groups = expanded

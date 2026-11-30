@@ -1,0 +1,17 @@
+Compiled PLT design-system stylesheets shipped by django-dsadmin.
+
+These files are the canonical packaged runtime resources of the PLT Design
+System for Django projects: consume the active theme from here (or via
+dsadmin.themes.active_theme) instead of vendoring another build.
+
+Source package:  @playlovetoys/design-system
+Source repo:     https://github.com/PlayLoveToys/PLT-design-system (branch: main)
+Built with:      daisyUI 5.7.50, Tailwind CSS 4.3.4
+Built at:        2026-11-05 (dsadmin 0.1.0 release; see CHANGELOG.md)
+Build command:   cd frontend && node build.mjs
+Rebuilds must refresh this file with the source commit actually used
+($PLT_DESIGN_SYSTEM checkout); the design-system repository itself is
+proprietary to PlayLoveToys and is not modified by dsadmin.
+
+Per-theme runtime metadata (name -> version, dark flag) is served by the
+public API: dsadmin.themes.available_themes().
