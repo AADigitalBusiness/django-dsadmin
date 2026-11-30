@@ -73,15 +73,21 @@ class DSAdminSite(admin.AdminSite):
 
     # -- pages -----------------------------------------------------------------------
     def register_page(self, view=None, *, slug, title, icon="file", group=None, permission=None,
-                      order=0, in_navigation=True, path=None):
-        """Register a custom page. Usable as a decorator or a plain call."""
+                      visible=True, order=0, in_navigation=True, path=None):
+        """Register a custom page. Usable as a decorator or a plain call.
+
+        ``permission`` is a perm string, a list of them, or
+        ``callable(request) -> bool``; ``visible`` is a bool or a callable.
+        Both gate the page's navigation entry; the view is always wrapped in
+        ``admin_view`` and then checked against ``permission``.
+        """
 
         def decorator(v):
             if slug in self._ds_pages:
                 raise ValueError(f"Page {slug!r} is already registered on {self.name!r}")
             self._ds_pages[slug] = AdminPage(
                 slug=slug, title=title, view=v, icon=icon, group=group, permission=permission,
-                order=order, in_navigation=in_navigation, path=path,
+                visible=visible, order=order, in_navigation=in_navigation, path=path,
             )
             return v
 
@@ -102,6 +108,7 @@ class DSAdminSite(admin.AdminSite):
         urls = super().get_urls()
         extra = [page.urlpattern(self) for page in self._ds_pages.values()]
         extra.append(path("search/", self.admin_view(self.search_view), name="dsadmin_search"))
+        extra.append(path("theme/", self.admin_view(self.theme_view), name="dsadmin_theme"))
         # Django's catch-all (final_catch_all_view) must stay last.
         catch_all = [u for u in urls if getattr(u, "name", None) is None and "(?P<url>" in str(getattr(u, "pattern", ""))]
         head = [u for u in urls if u not in catch_all]
@@ -111,6 +118,11 @@ class DSAdminSite(admin.AdminSite):
         from .search import search_view
 
         return search_view(self, request)
+
+    def theme_view(self, request):
+        from .views import set_theme
+
+        return set_theme(request)
 
     # -- dashboard ---------------------------------------------------------------------
     def get_dashboard(self, request):

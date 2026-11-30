@@ -1,0 +1,11 @@
+{% extends "dsadmin/site/base.html" %}
+{% load i18n dsadmin %}
+{% block content %}
+<p class="ds-muted mb-4">{% translate "A non-admin page rendered with the same presentation engine as the admin." %}</p>
+<section class="d-card theme-bordered bg-base-100" aria-label="{% translate 'Stock board' %}">
+  <div class="d-card-body gap-3 p-4">
+    <h2 class="d-card-title text-base">{% translate "Stock board (island)" %}</h2>
+    {% ds_island "stock-board" src="catalog/islands/stock-board.js" props=island_props %}
+  </div>
+</section>
+{% endblock %}

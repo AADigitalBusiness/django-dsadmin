@@ -20,8 +20,8 @@
     <nav class="ds-sidebar-nav flex-1 overflow-y-auto py-2" aria-label="{% translate 'Main navigation' %}">
       <ul class="d-menu w-full gap-0.5 px-2">
         <li>
-          <a href="{{ ui.index_url }}" {% if request.path == ui.index_url %}class="d-menu-active" aria-current="page"{% endif %} title="{% translate 'Dashboard' %}">
-            {% ds_icon "dashboard" "size-5 shrink-0" %}<span class="ds-sidebar-label">{% translate 'Dashboard' %}</span>
+          <a href="{{ ui.index_url }}" {% if request.path == ui.index_url %}class="d-menu-active" aria-current="page"{% endif %} title="{% if ui.is_site_page %}{% translate 'Home' %}{% else %}{% translate 'Dashboard' %}{% endif %}">
+            {% ds_icon "dashboard" "size-5 shrink-0" %}<span class="ds-sidebar-label">{% if ui.is_site_page %}{% translate 'Home' %}{% else %}{% translate 'Dashboard' %}{% endif %}</span>
           </a>
         </li>
         {% for group in ui.navigation %}

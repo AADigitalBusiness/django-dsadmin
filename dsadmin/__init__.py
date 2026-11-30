@@ -4,8 +4,15 @@ Public API::
 
     from dsadmin import DSAdminSite, DSModelAdmin, PageView, object_action
     from dsadmin import widgets as dashboard   # MetricCard, ModelCountCard, ...
+    from dsadmin import themes, modules       # theme registry, module registry
     from dsadmin.display import badge, boolean_badge, progress
+
+Site (non-admin) pages share the same presentation contract by extending
+``dsadmin/site/base.html`` and declaring their module in the app config's
+``dsadmin_modules``.
 """
+
+from . import modules, themes  # noqa: F401  (public submodules)
 
 __version__ = "0.1.0"
 
@@ -14,6 +21,8 @@ __all__ = [
     "DSModelAdmin",
     "PageView",
     "object_action",
+    "modules",
+    "themes",
     "__version__",
 ]
 
