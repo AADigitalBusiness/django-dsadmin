@@ -1,6 +1,6 @@
 {% load i18n static tz dsadmin %}{% dsadmin_ui as ui %}<!DOCTYPE html>
 {% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
-<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" dir="{{ LANGUAGE_BIDI|yesno:'rtl,ltr,auto' }}" data-site="{{ ui.site_name }}" data-color-mode="{{ ui.color_mode }}">
+<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" dir="{{ LANGUAGE_BIDI|yesno:'rtl,ltr,auto' }}" data-site="{{ ui.site_name }}" data-color-mode="{{ ui.color_mode }}" data-theme="{{ ui.theme }}" data-theme-source="{{ ui.theme_source }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">

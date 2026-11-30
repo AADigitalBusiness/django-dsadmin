@@ -1,0 +1,43 @@
+{% load i18n dsadmin %}{% dsadmin_site_ui as ui %}
+{% comment %}
+Horizontal platform navigation for pages that keep their own layout (e.g. a
+docs app overriding its base template): include this in a block and the page
+shares the active theme and the module-registry navigation. Desktop: horizontal
+menu. Mobile: dropdown menu (no JS required).
+{% endcomment %}
+<nav class="ds-topnav d-navbar sticky top-0 z-30 min-h-14 gap-2 border-b border-base-300 bg-base-100/95 px-2 backdrop-blur md:px-4" aria-label="{% translate 'Platform navigation' %}">
+  <div class="flex min-w-0 flex-1 items-center gap-2">
+    <a href="{{ ui.index_url }}" class="ds-brand-text truncate font-semibold">{{ ui.header }}</a>
+    <ul class="d-menu d-menu-horizontal hidden items-center gap-0.5 lg:flex" role="menubar">
+      {% for group in ui.navigation %}
+        {% for item in group.items %}
+          <li role="none">
+            <a role="menuitem" href="{{ item.url }}"{% if item.active %} class="d-menu-active" aria-current="page"{% endif %}{% if item.external %} target="_blank" rel="noopener"{% endif %}>
+              {% if item.icon %}{% ds_icon item.icon "size-4 shrink-0" %}{% endif %}<span>{{ item.label }}</span>
+            </a>
+          </li>
+        {% endfor %}
+      {% endfor %}
+    </ul>
+  </div>
+  <div class="flex flex-none items-center gap-1">
+    <details class="d-dropdown d-dropdown-end lg:hidden">
+      <summary class="d-btn d-btn-square d-btn-ghost" aria-label="{% translate 'Open navigation' %}">{% ds_icon "menu" %}</summary>
+      <ul class="d-menu d-dropdown-content z-40 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg" role="menu">
+        {% for group in ui.navigation %}
+          {% if group.label %}<li class="d-menu-title">{{ group.label }}</li>{% endif %}
+          {% for item in group.items %}
+            <li role="none">
+              <a role="menuitem" href="{{ item.url }}"{% if item.active %} class="d-menu-active" aria-current="page"{% endif %}{% if item.external %} target="_blank" rel="noopener"{% endif %}>
+                {% if item.icon %}{% ds_icon item.icon "size-4 shrink-0" %}{% endif %}<span class="truncate">{{ item.label }}</span>
+              </a>
+            </li>
+          {% endfor %}
+        {% endfor %}
+      </ul>
+    </details>
+    {% if ui.show_theme_toggle %}{% include "dsadmin/layout/theme_toggle.html" %}{% endif %}
+    {% if ui.theme_set_url and ui.themes|length > 1 %}{% include "dsadmin/layout/theme_picker.html" %}{% endif %}
+    {% include "dsadmin/site/user_menu.html" %}
+  </div>
+</nav>

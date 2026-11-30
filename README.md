@@ -29,6 +29,11 @@ layout and a small set of opt-in extensions.
   error card; it never breaks the page.
 - **Custom pages** inside the admin layout (`PageView` or plain functions), auth-wrapped and
   permission-checked, linkable from the navigation.
+- **One presentation engine for the whole platform** — non-admin site pages extend
+  `dsadmin/site/base.html` and functional modules declare themselves once
+  (`dsadmin_modules` on the app config, or `dsadmin.modules.register_module`); navigation,
+  active theme (`data-theme` on every page, per-user switchable via `dsadmin.themes`) and
+  components are shared with the admin. See [docs/site-contract.md](docs/site-contract.md).
 - **Object actions** (per-object buttons on the change form and change list) with permission
   checks, CSRF, confirmation dialogs and admin-history logging.
 - **JavaScript islands** — mount any independent ES module (vanilla, Lit, React, Puck…) with
@@ -101,7 +106,8 @@ backoffice = DSAdminSite(
 | --- | --- |
 | [docs/adoption.md](docs/adoption.md) | Adopting dsadmin in an existing project, step by step |
 | [docs/configuration.md](docs/configuration.md) | Every setting, precedence, branding, colour modes |
-| [docs/navigation-dashboard-pages.md](docs/navigation-dashboard-pages.md) | Sidebar, dashboard widgets, custom pages, search |
+| [docs/navigation-dashboard-pages.md](docs/navigation-dashboard-pages.md) | Sidebar, dashboard widgets, custom pages, modules, search |
+| [docs/site-contract.md](docs/site-contract.md) | The shared admin + site-pages + modules presentation contract, theme registry |
 | [docs/components.md](docs/components.md) | Template tags, includes, `display` helpers, object actions |
 | [docs/extensions.md](docs/extensions.md) | JavaScript islands (incl. React / Puck), overriding templates |
 | [docs/theming.md](docs/theming.md) | How the design system is consumed; building project themes |
@@ -121,6 +127,8 @@ python manage.py runserver
   `settings.DSADMIN`, conventional `ModelAdmin` code.
 - `/backoffice/` — configuration #2: `workbench` theme, custom navigation, dashboard, a class-based
   page, a function page with a JavaScript island, object actions.
+- `/` — a site (non-admin) page on `dsadmin/site/base.html`: same theme, same module-driven
+  navigation, an island; `/dsadmin/theme/` switches the theme for every surface.
 
 ## Develop
 

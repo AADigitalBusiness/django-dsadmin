@@ -27,6 +27,9 @@ export function mount(element, props, context) {
 - Islands are found on `DOMContentLoaded`; call `window.dsadmin.mountIslands(root)` for markup
   inserted later.
 - Use design-system classes and the island follows the active theme and colour mode.
+- Islands are **not admin-only**: any page extending `dsadmin/site/base.html` (or including
+  `dsadmin.js`) mounts them — the platform stays a server-rendered multi-page app, never a SPA.
+  Auth, permissions and CSRF remain Django's; islands get `context.csrfToken` for POSTs.
 
 ### React / Puck
 

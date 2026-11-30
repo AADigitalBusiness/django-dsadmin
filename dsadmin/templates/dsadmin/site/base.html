@@ -1,0 +1,76 @@
+{% load i18n static tz dsadmin %}{% dsadmin_site_ui as ui %}<!DOCTYPE html>
+{% get_current_language as LANGUAGE_CODE %}{% get_current_language_bidi as LANGUAGE_BIDI %}
+{% comment %}
+Public site-page layout: the same presentation contract as the admin (active
+theme on the html data-theme attribute, PLT stylesheet, dsadmin.js, drawer
+layout, module-registry navigation, islands). Extend this template from any
+app template and fill the "content" block.
+{% endcomment %}
+<html lang="{{ LANGUAGE_CODE|default:"en-us" }}" dir="{{ LANGUAGE_BIDI|yesno:'rtl,ltr,auto' }}" data-site="{{ ui.site_name }}" data-color-mode="{{ ui.color_mode }}" data-theme="{{ ui.theme }}" data-theme-source="{{ ui.theme_source }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{% block title %}{% if title %}{{ title }} · {% endif %}{{ ui.header }}{% endblock %}</title>
+<meta name="color-scheme" content="{% if ui.dark_theme_url %}light dark{% else %}light{% endif %}">
+{% if ui.favicon %}<link rel="icon" href="{{ ui.favicon }}">{% endif %}
+{% for href in ui.font_css %}<link rel="stylesheet" href="{{ href }}"{% ds_nonce %}>{% endfor %}
+<link rel="stylesheet" id="ds-theme-light" href="{{ ui.theme_url }}"
+      media="{% if not ui.dark_theme_url or ui.color_mode == 'light' %}all{% elif ui.color_mode == 'dark' %}not all{% else %}(prefers-color-scheme: light){% endif %}"{% ds_nonce %}>
+{% if ui.dark_theme_url %}
+<link rel="stylesheet" id="ds-theme-dark" href="{{ ui.dark_theme_url }}"
+      media="{% if ui.color_mode == 'dark' %}all{% elif ui.color_mode == 'light' %}not all{% else %}(prefers-color-scheme: dark){% endif %}"{% ds_nonce %}>
+{% endif %}
+<script{% ds_nonce %}>
+/* dsadmin: apply stored colour mode and sidebar state before first paint. */
+(function(){try{var m=localStorage.getItem("dsadmin:color-mode"),l=document.getElementById("ds-theme-light"),d=document.getElementById("ds-theme-dark");if(m&&d){document.documentElement.dataset.colorMode=m;if(m==="light"){l.media="all";d.media="not all"}else if(m==="dark"){l.media="not all";d.media="all"}else{l.media="(prefers-color-scheme: light)";d.media="(prefers-color-scheme: dark)"}}if(localStorage.getItem("dsadmin:sidebar")==="collapsed")document.documentElement.dataset.sidebar="collapsed"}catch(e){}})();
+</script>
+{% for href in ui.extra_css %}<link rel="stylesheet" href="{{ href }}"{% ds_nonce %}>{% endfor %}
+{% block extrastyle %}{% endblock %}
+{% block extrahead %}{% endblock %}
+<script src="{% static 'dsadmin/js/dsadmin.js' %}" defer{% ds_nonce %}></script>
+{% for src in ui.extra_js %}<script type="module" src="{{ src }}"{% ds_nonce %}></script>{% endfor %}
+</head>
+<body class="dsadmin ds-site bg-base-200 text-base-content {% block bodyclass %}{% endblock %}">
+{% include "dsadmin/layout/icons.html" %}
+<a href="#content-start" class="ds-skip-link d-btn d-btn-primary d-btn-sm">{% translate 'Skip to main content' %}</a>
+
+<div id="container" class="d-drawer lg:d-drawer-open">
+  <input id="ds-drawer" type="checkbox" class="d-drawer-toggle" aria-hidden="true" tabindex="-1">
+  <div class="d-drawer-content flex min-h-screen min-w-0 flex-col">
+    {% block header %}{% include "dsadmin/layout/navbar.html" %}{% endblock %}
+    <main id="content-start" class="ds-main flex-1 px-4 pb-10 pt-4 md:px-6 lg:px-8" tabindex="-1">
+      {% block nav-breadcrumbs %}
+        <nav class="d-breadcrumbs ds-breadcrumbs mb-1 py-1 text-sm" aria-label="{% translate 'Breadcrumbs' %}">
+          {% block breadcrumbs %}
+            <ol class="breadcrumbs">
+              <li><a href="{{ ui.index_url }}">{% translate 'Home' %}</a></li>
+              {% if title %}<li aria-current="page">{{ title }}</li>{% endif %}
+            </ol>
+          {% endblock %}
+        </nav>
+      {% endblock %}
+
+      {% block messages %}{% include "dsadmin/layout/messages.html" %}{% endblock messages %}
+
+      <div id="content" class="ds-content {% block coltype %}colM{% endblock %}">
+        <header class="ds-page-header mb-5 flex flex-wrap items-end justify-between gap-3">
+          <div class="min-w-0">
+            {% block pretitle %}{% endblock %}
+            {% block content_title %}{% if title %}<h1 class="ds-title text-2xl md:text-3xl">{{ title }}</h1>{% endif %}{% endblock %}
+            {% block content_subtitle %}{% if subtitle %}<p class="ds-subtitle mt-1 text-base ds-muted">{{ subtitle }}</p>{% endif %}{% endblock %}
+          </div>
+          {% block object-tools %}{% endblock %}
+        </header>
+        {% block content %}{% endblock %}
+        {% block sidebar %}{% endblock %}
+      </div>
+    </main>
+
+    <footer id="footer" class="px-4 pb-6 text-xs ds-muted md:px-6 lg:px-8">{% block footer %}{% endblock %}</footer>
+  </div>
+  {% block nav-sidebar %}{% include "dsadmin/layout/sidebar.html" %}{% endblock %}
+</div>
+
+{% block extrabody %}{% endblock extrabody %}
+</body>
+</html>

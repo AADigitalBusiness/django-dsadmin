@@ -1,5 +1,16 @@
 # Theming — the design system is the authority
 
+**Canonical packaged source of the PLT Design System runtime resources is
+django-dsadmin.** The upstream design system lives in the proprietary
+repository `PlayLoveToys/PLT-design-system` (package
+`@playlovetoys/design-system`); dsadmin compiles it once per theme into
+`dsadmin/static/dsadmin/css/themes/<theme>.css` and ships the results in the
+wheel, so consumers need no Node toolchain and no vendored copy. Other AAD
+packages (e.g. AAD-docs) should load the active dsadmin theme instead of
+vendoring their own build; see
+`dsadmin/static/dsadmin/css/themes/PROVENANCE.txt` for the exact source pin
+of the shipped builds.
+
 dsadmin does not define colours, type, radii or spacing. It compiles
 `@playlovetoys/design-system` (daisyUI 5, prefix `d-`, `--plt-*` tokens, PLT
 `theme-*` treatments) together with the admin templates:
