@@ -1,0 +1,32 @@
+{% load i18n dsadmin %}
+<details class="d-dropdown d-dropdown-end" data-ds-theme-menu>
+  <summary class="d-btn d-btn-square d-btn-ghost" aria-label="{% translate 'Theme' %}" title="{% translate 'Theme' %}">
+    {% ds_icon "star" %}
+  </summary>
+  <ul class="d-menu d-dropdown-content z-40 mt-2 w-56 rounded-box border border-base-300 bg-base-100 p-1 shadow-lg" role="menu" aria-label="{% translate 'Theme' %}">
+    {% for t in ui.themes %}
+      <li role="none">
+        <form method="post" action="{{ ui.theme_set_url }}" class="contents">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <input type="hidden" name="theme" value="{{ t.name }}">
+          <button type="submit" role="menuitemradio" aria-checked="{{ t.active|yesno:'true,false' }}" class="{% if t.active %}d-menu-active{% endif %}">
+            {% ds_icon "dot" "size-4" %}<span class="truncate">{{ t.label }}</span>
+            {% if t.version %}<span class="ds-muted text-xs">{{ t.version }}</span>{% endif %}
+            {% if t.dark %}<span class="ds-muted text-xs">{% translate 'dark' %}</span>{% endif %}
+          </button>
+        </form>
+      </li>
+    {% endfor %}
+    <li role="none">
+      <form method="post" action="{{ ui.theme_set_url }}" class="contents">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <input type="hidden" name="theme" value="">
+        <button type="submit" role="menuitemradio" aria-checked="{% if ui.theme_source == 'session' %}false{% else %}true{% endif %}">
+          {% ds_icon "monitor" "size-4" %}{% translate 'Default' %}
+        </button>
+      </form>
+    </li>
+  </ul>
+</details>
