@@ -7,6 +7,7 @@ design system (automatic navigation, default theme).
 
 from __future__ import annotations
 
+from django.contrib import admin
 from django.templatetags.static import static
 from django.urls import NoReverseMatch, reverse
 
@@ -170,7 +171,11 @@ def build_site_ui(request):
     built from the public module registry (``dsadmin.modules``) instead of the
     admin app list. Used by ``{% dsadmin_site_ui %}`` and the
     ``dsadmin/site/base.html`` layout."""
-    ui = build_ui(request, site=None, available_apps=[], has_permission=False)
+    # Site pages belong to the host's admin site, not to the URL namespace of
+    # the app being viewed: with e.g. an "aad_docs:index" route, taking the
+    # request namespace would make that module root the "site index", which only
+    # matches exactly, so it would lose its active state on sub-pages.
+    ui = build_ui(request, site=None, available_apps=[], has_permission=False, site_name=admin.site.name)
     ui["navigation"] = build_navigation(None, request, [], spec=[{"modules": "*"}], site_name=ui["site_name"])
     ui["is_site_page"] = True
     ui["search_url"] = None
